@@ -1,6 +1,6 @@
 package com.medrdv.praticiens.entity;
 
-import com.medrdv.common.enums.SlotStatus;
+import com.medrdv.praticiens.enums.SlotStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;

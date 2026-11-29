@@ -1,7 +1,7 @@
 package com.medrdv.praticiens.kafka;
 
-import com.medrdv.common.events.SlotRejectedEvent;
-import com.medrdv.common.events.SlotReservedEvent;
+import com.medrdv.praticiens.events.SlotRejectedEvent;
+import com.medrdv.praticiens.events.SlotReservedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;

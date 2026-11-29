@@ -1,6 +1,6 @@
 package com.medrdv.praticiens.repository;
 
-import com.medrdv.common.enums.SlotStatus;
+import com.medrdv.praticiens.enums.SlotStatus;
 import com.medrdv.praticiens.entity.Availability;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;

@@ -1,9 +1,9 @@
 package com.medrdv.rendezvous.client;
 
-import com.medrdv.common.dto.AvailabilityDTO;
-import com.medrdv.common.dto.DoctorDTO;
-import com.medrdv.common.dto.MedicalRecordDTO;
-import com.medrdv.common.dto.PatientDTO;
+import com.medrdv.rendezvous.dto.AvailabilityDTO;
+import com.medrdv.rendezvous.dto.DoctorDTO;
+import com.medrdv.rendezvous.dto.MedicalRecordDTO;
+import com.medrdv.rendezvous.dto.PatientDTO;
 import com.medrdv.rendezvous.exception.ServiceExterneIndisponibleException;
 import feign.FeignException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;

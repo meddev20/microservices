@@ -16,7 +16,7 @@
   <em>Sous la direction de : Dr. Salim KHALIL</em>
 </p>
 
-[📚 Conception V0 & V1](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/CONCEPTION_V0_V1.md) • [🧪 Tests V1 CRUD](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/test-v1-crud.ps1) • [⚡ Tests E2E Complets](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/test-e2e.ps1) • [📖 Guide Examen](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/GUIDE_EXAMEN.md)
+[📚 Conception V0 & V1](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/CONCEPTION_V0_V1.md) • [📮 Collection Postman](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/postman/Med-RDV.postman_collection.json) • [🧪 Tests V1 CRUD](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/test-v1-crud.ps1) • [⚡ Tests E2E Complets](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/test-e2e.ps1)
 
 </div>
 
@@ -129,12 +129,14 @@ flowchart TD
 
 ---
 
-### 2. Diagramme de Classes Métier
+### 2. Diagrammes de Classes Détaillés par Microservice (Indépendance Totale)
 
+> [!NOTE]
+> **Architecture Microservices Indépendants :** Chaque service possède ses propres **Entités**, **DTOs**, **Enums** et **Événements** localement (aucune dépendance partagée `common-library`), garantissant un déploiement et une compilation 100% autonomes.
+
+#### 🩺 A. `service-praticiens` (Port `8081` — BDD `praticiens_db`)
 ```mermaid
 classDiagram
-    direction TB
-
     class Doctor {
         +Long id
         +String nom
@@ -142,24 +144,43 @@ classDiagram
         +String email
         +String telephone
         +String adresseCabinet
-        +List~Availability~ availabilities
     }
-
     class Availability {
         +Long id
         +Long doctorId
-        +LocalDateTime dateHeureDebut
+        +LocalDateTime dateHeure
         +Integer dureeMinutes
         +SlotStatus statut
         +Long version
     }
-
     class SlotStatus {
         <<enumeration>>
         DISPONIBLE
         RESERVE
+        BLOQUE
     }
+    class DoctorController {
+        +getAllDoctors()
+        +getDoctorById(id)
+        +createDoctor(Doctor)
+        +updateDoctor(id, Doctor)
+        +deleteDoctor(id)
+    }
+    class AvailabilityController {
+        +getAvailabilities(doctorId)
+        +createAvailability(Availability)
+        +reserveSlot(id, doctorId)
+        +releaseSlot(id)
+    }
+    Doctor "1" *-- "0..*" Availability : possède
+    Availability --> SlotStatus : statut
+    DoctorController --> Doctor
+    AvailabilityController --> Availability
+```
 
+#### 👤 B. `service-patients` (Port `8082` — BDD `patients_db`)
+```mermaid
+classDiagram
     class Patient {
         +Long id
         +String nom
@@ -169,29 +190,45 @@ classDiagram
         +String telephone
         +String email
     }
-
     class MedicalRecord {
         +Long id
         +Long patientId
-        +String historiqueConsultations
         +String allergies
         +String antecedents
-        +LocalDateTime derniereMiseAJour
+        +LocalDateTime derniereConsultation
+        +String dernierMotif
     }
+    class PatientController {
+        +getAllPatients()
+        +getPatientById(id)
+        +getPatientBySecu(numeroSecu)
+        +createPatient(Patient)
+        +updatePatient(id, Patient)
+    }
+    class MedicalRecordController {
+        +getAllRecords()
+        +getRecordByPatientId(patientId)
+        +saveOrUpdateRecord(MedicalRecord)
+    }
+    Patient "1" -- "0..1" MedicalRecord : détient
+    PatientController --> Patient
+    MedicalRecordController --> MedicalRecord
+```
 
+#### 📅 C. `service-rendezvous` ⭐ (Port `8083` — BDD `rendezvous_db`)
+```mermaid
+classDiagram
     class Appointment {
         +Long id
         +Long patientId
         +Long doctorId
-        +Long slotId
-        +LocalDateTime dateHeureDebut
-        +LocalDateTime dateHeureFin
+        +Long availabilityId
         +String motif
         +AppointmentStatus statut
-        +LocalDateTime createdAt
-        +LocalDateTime updatedAt
+        +String idempotencyKey
+        +String notesConsultation
+        +LocalDateTime dateCreation
     }
-
     class AppointmentStatus {
         <<enumeration>>
         DEMANDE
@@ -200,19 +237,96 @@ classDiagram
         ANNULE
         REJETE
     }
-
-    %% Relations et Découplage
-    Doctor "1" *-- "0..*" Availability : gère
-    Availability --> SlotStatus : état
-    Patient "1" -- "0..1" MedicalRecord : possède
-    Appointment --> AppointmentStatus : cycle de vie
-    Appointment ..> Patient : référence par patientId (découplé)
-    Appointment ..> Doctor : référence par doctorId (découplé)
-    Appointment ..> Availability : réserve par slotId (découplé)
+    class EnrichedAppointmentDTO {
+        +Long id
+        +String motif
+        +AppointmentStatus statut
+        +PatientDTO patient
+        +MedicalRecordDTO dossierMedical
+        +DoctorDTO praticien
+        +AvailabilityDTO creneau
+    }
+    class PatientDTO {
+        +Long id
+        +String nom
+        +String email
+        +String numeroSecu
+    }
+    class DoctorDTO {
+        +Long id
+        +String nom
+        +String specialite
+        +String email
+    }
+    class AvailabilityDTO {
+        +Long id
+        +Long doctorId
+        +LocalDateTime dateHeure
+        +SlotStatus statut
+    }
+    class ResilientRequests {
+        +getPatientByIdStrict(id)
+        +getPatientByIdFb(id)
+        +getDoctorByIdStrict(id)
+        +getDoctorByIdFb(id)
+    }
+    class GlobalExceptionHandler {
+        +handleServiceExterneIndisponible()
+        +handleCircuitBreakerOpen()
+        +handleRateLimiter()
+        +handleFeignNotFound()
+    }
+    Appointment --> AppointmentStatus
+    EnrichedAppointmentDTO *-- PatientDTO
+    EnrichedAppointmentDTO *-- DoctorDTO
+    EnrichedAppointmentDTO *-- AvailabilityDTO
+    ResilientRequests ..> PatientDTO
+    ResilientRequests ..> DoctorDTO
+    ResilientRequests ..> AvailabilityDTO
 ```
 
-> [!IMPORTANT]
-> **Découplage Inter-Services :** L'entité `Appointment` ne possède pas de clé étrangère SQL physique (`@ManyToOne`) vers `Doctor` ou `Patient`. Elle stocke uniquement les identifiants logiques (`patientId`, `doctorId`, `slotId`), garantissant l'indépendance totale des schémas de base de données.
+#### 📧 D. `service-notification` (Port `8084` — RabbitMQ + SMTP)
+```mermaid
+classDiagram
+    class NotificationRecord {
+        +String id
+        +String recipient
+        +String subject
+        +String content
+        +String type
+        +LocalDateTime timestamp
+        +boolean sentSuccessfully
+    }
+    class NotificationRabbitConsumer {
+        +handleRabbitNotification(Map)
+    }
+    class EmailService {
+        -JavaMailSender mailSender
+        +sendEmail(to, subject, body, type)
+        +getNotificationHistory()
+    }
+    NotificationRabbitConsumer --> EmailService : délègue
+    EmailService --> NotificationRecord : archive
+```
+
+#### 📊 E. `service-batch-analytics` (Port `8085` — Jobs Planifiés)
+```mermaid
+classDiagram
+    class ReminderJobService {
+        +triggerDailyReminders()
+    }
+    class StatsCsvJobService {
+        +generateMonthlyStatsCsv()
+    }
+    class EnrichedAppointmentDTO {
+        +Long id
+        +AppointmentStatus statut
+        +DoctorDTO praticien
+        +AvailabilityDTO creneau
+    }
+    ReminderJobService ..> EnrichedAppointmentDTO
+    StatsCsvJobService ..> EnrichedAppointmentDTO
+```
 
 ---
 
@@ -299,9 +413,15 @@ Chaque microservice métier implémente scrupuleusement l'architecture logiciell
 
 ---
 
-### 3. Validation par Tests API Automatisés
+### 3. Validation par Tests API Postman & Scripts Automatisés
 
-Un script de test dédié [test-v1-crud.ps1](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/test-v1-crud.ps1) valide l'intégralité du jalon V1 en un clic :
+#### 📮 Tests avec Postman (Recommandé pour l'évaluation)
+1. Ouvrez **Postman** et cliquez sur **Import**.
+2. Importez la collection : [postman/Med-RDV.postman_collection.json](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/postman/Med-RDV.postman_collection.json)
+3. Importez l'environnement : [postman/Med-RDV.postman_environment.json](file:///c:/Users/Abdessamad/Desktop/ai_story/rendez-vous%20medcin/postman/Med-RDV.postman_environment.json)
+4. Sélectionnez l'environnement **`Med-RDV Local (Gateway 8080)`** en haut à droite, puis cliquez sur **Run collection** pour exécuter automatiquement les **20 tests couvrant les jalons V1 à V6** (CRUD, validations, Config Server, OpenFeign enrichi, Idempotence, RabbitMQ/SMTP, Resilience4j & `GlobalExceptionHandler`).
+
+#### 🧪 Script PowerShell Automatisé V1 (`test-v1-crud.ps1`)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File test-v1-crud.ps1

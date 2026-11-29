@@ -1,0 +1,503 @@
+{
+  "info": {
+    "name": "Med-RDV Microservices (Jalons V1 a V6)",
+    "description": "Collection Postman complete pour tester tous les jalons de la fiche d'evaluation (V1 CRUD, V2/V3 Infra, V4 OpenFeign & Idempotence, V5 RabbitMQ & SMTP, V6 Resilience & GlobalExceptionHandler).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "V1 - CRUD & Validations Metier",
+      "item": [
+        {
+          "name": "1. POST Create Doctor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 201', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "var json = pm.response.json();",
+                  "pm.environment.set('doctorId', json.id);",
+                  "pm.test('Doctor ID returned', function () { pm.expect(json.id).to.be.a('number'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Dr. Postman {{$randomInt}}\",\n  \"specialite\": \"Cardiologie\",\n  \"email\": \"dr.postman{{$randomInt}}@medrdv.fr\",\n  \"telephone\": \"0611223344\",\n  \"adresseCabinet\": \"10 Boulevard Zerktouni, Casablanca\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/doctors", "host": ["{{gateway_url}}"], "path": ["api", "v1", "doctors"] }
+          }
+        },
+        {
+          "name": "2. GET Doctor by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Matches doctorId', function () { pm.expect(pm.response.json().id).to.eql(pm.environment.get('doctorId')); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway_url}}/api/v1/doctors/{{doctorId}}", "host": ["{{gateway_url}}"], "path": ["api", "v1", "doctors", "{{doctorId}}"] }
+          }
+        },
+        {
+          "name": "3. PUT Update Doctor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Specialite updated', function () { pm.expect(pm.response.json().specialite).to.eql('Neurologie'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Dr. Postman Updated\",\n  \"specialite\": \"Neurologie\",\n  \"email\": \"dr.updated@medrdv.fr\",\n  \"telephone\": \"0699887766\",\n  \"adresseCabinet\": \"20 Avenue Hassan II\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/doctors/{{doctorId}}", "host": ["{{gateway_url}}"], "path": ["api", "v1", "doctors", "{{doctorId}}"] }
+          }
+        },
+        {
+          "name": "4. POST Create Availability Slot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 201', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "var json = pm.response.json();",
+                  "pm.environment.set('slotId', json.id);",
+                  "pm.test('Statut is DISPONIBLE', function () { pm.expect(json.statut).to.eql('DISPONIBLE'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{doctorId}},\n  \"dateHeure\": \"2026-12-15T10:30:00\",\n  \"dureeMinutes\": 30,\n  \"statut\": \"DISPONIBLE\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/availabilities", "host": ["{{gateway_url}}"], "path": ["api", "v1", "availabilities"] }
+          }
+        },
+        {
+          "name": "5. GET Availabilities by Doctor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Array not empty', function () { pm.expect(pm.response.json().length).to.be.above(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/availabilities?doctorId={{doctorId}}",
+              "host": ["{{gateway_url}}"],
+              "path": ["api", "v1", "availabilities"],
+              "query": [{ "key": "doctorId", "value": "{{doctorId}}" }]
+            }
+          }
+        },
+        {
+          "name": "6. POST Create Patient",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.environment.set('numeroSecu', '195' + Math.floor(1000000000 + Math.random() * 9000000000));"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 201', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "var json = pm.response.json();",
+                  "pm.environment.set('patientId', json.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Patient Postman\",\n  \"prenom\": \"Salma\",\n  \"dateNaissance\": \"1995-03-20\",\n  \"numeroSecu\": \"{{numeroSecu}}\",\n  \"telephone\": \"0655443322\",\n  \"email\": \"salma.postman@test.ma\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/patients", "host": ["{{gateway_url}}"], "path": ["api", "v1", "patients"] }
+          }
+        },
+        {
+          "name": "7. GET Patient by Numero Secu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Matches numeroSecu', function () { pm.expect(pm.response.json().numeroSecu).to.eql(pm.environment.get('numeroSecu')); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway_url}}/api/v1/patients/secu/{{numeroSecu}}", "host": ["{{gateway_url}}"], "path": ["api", "v1", "patients", "secu", "{{numeroSecu}}"] }
+          }
+        },
+        {
+          "name": "8. POST Create/Update Medical Record",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Allergies saved', function () { pm.expect(pm.response.json().allergies).to.include('Penicilline'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": {{patientId}},\n  \"allergies\": \"Penicilline, Iode\",\n  \"antecedents\": \"Asthme leger\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/medical-records", "host": ["{{gateway_url}}"], "path": ["api", "v1", "medical-records"] }
+          }
+        },
+        {
+          "name": "9. POST Validation Error Test (400 Bad Request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400 Bad Request', function () { pm.response.to.have.status(400); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"\",\n  \"email\": \"invalid-email\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/doctors", "host": ["{{gateway_url}}"], "path": ["api", "v1", "doctors"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "V2 & V3 - Eureka, Gateway & Config Centralisee",
+      "item": [
+        {
+          "name": "1. GET Eureka Registered Apps",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Eureka is UP (200)', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{eureka_url}}/eureka/apps", "host": ["{{eureka_url}}"], "path": ["eureka", "apps"] }
+          }
+        },
+        {
+          "name": "2. GET Config Server - service-rendezvous",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Config Server returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Contains Resilience4j config', function () { pm.expect(pm.response.text()).to.include('resilience4j'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{config_url}}/service-rendezvous/default", "host": ["{{config_url}}"], "path": ["service-rendezvous", "default"] }
+          }
+        },
+        {
+          "name": "3. GET Config Server - service-notification (SMTP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Config Server returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Contains spring.mail config', function () { pm.expect(pm.response.text()).to.include('spring.mail.port'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{config_url}}/service-notification/default", "host": ["{{config_url}}"], "path": ["service-notification", "default"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "V4 - OpenFeign, Consultation Enrichie & Idempotence",
+      "item": [
+        {
+          "name": "1. POST Create Appointment (with idempotencyKey)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.environment.set('idemKey', 'idem-' + Date.now());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "pm.environment.set('appointmentId', json.id);",
+                  "pm.test('Statut is CONFIRME', function () { pm.expect(json.statut).to.eql('CONFIRME'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "idempotencyKey", "value": "{{idemKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": {{patientId}},\n  \"doctorId\": {{doctorId}},\n  \"availabilityId\": {{slotId}},\n  \"motif\": \"Consultation Cardiologie Postman\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/appointments", "host": ["{{gateway_url}}"], "path": ["api", "v1", "appointments"] }
+          }
+        },
+        {
+          "name": "2. POST Replay Appointment (Idempotence Verification)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201 or 200', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test('Returns SAME appointmentId (No duplicate)', function () { pm.expect(pm.response.json().id).to.eql(pm.environment.get('appointmentId')); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "idempotencyKey", "value": "{{idemKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": {{patientId}},\n  \"doctorId\": {{doctorId}},\n  \"availabilityId\": {{slotId}},\n  \"motif\": \"Consultation Cardiologie Postman\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/appointments", "host": ["{{gateway_url}}"], "path": ["api", "v1", "appointments"] }
+          }
+        },
+        {
+          "name": "3. GET Enriched Appointment (OpenFeign Aggregation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test('Contains Patient DTO', function () { pm.expect(json.patient).to.not.be.null; });",
+                  "pm.test('Contains Praticien DTO', function () { pm.expect(json.praticien).to.not.be.null; });",
+                  "pm.test('Contains Creneau DTO', function () { pm.expect(json.creneau).to.not.be.null; });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway_url}}/api/v1/appointments/{{appointmentId}}/enriched", "host": ["{{gateway_url}}"], "path": ["api", "v1", "appointments", "{{appointmentId}}", "enriched"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "V5 - RabbitMQ & Notifications SMTP",
+      "item": [
+        {
+          "name": "1. GET Notifications History",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway_url}}/api/v1/notifications", "host": ["{{gateway_url}}"], "path": ["api", "v1", "notifications"] }
+          }
+        },
+        {
+          "name": "2. POST Direct Notification Test (SMTP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 or 202', function () { pm.expect(pm.response.code).to.be.oneOf([200, 202]); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipient\": \"salma.postman@test.ma\",\n  \"subject\": \"Test SMTP Med-RDV\",\n  \"content\": \"Email de verification SMTP depuis Postman.\",\n  \"type\": \"TEST_SMTP\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/notifications", "host": ["{{gateway_url}}"], "path": ["api", "v1", "notifications"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "V6 - Resilience & GlobalExceptionHandler",
+      "item": [
+        {
+          "name": "1. GET Non-Existent Appointment (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gateway_url}}/api/v1/appointments/999999/enriched", "host": ["{{gateway_url}}"], "path": ["api", "v1", "appointments", "999999", "enriched"] }
+          }
+        },
+        {
+          "name": "2. POST Invalid Appointment Payload (400 GlobalExceptionHandler)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Structured error JSON', function () { pm.expect(pm.response.json().error).to.eql('Erreur de validation'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motif\": \"\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/appointments", "host": ["{{gateway_url}}"], "path": ["api", "v1", "appointments"] }
+          }
+        },
+        {
+          "name": "3. POST Non-Existent Patient (404 Propagated from Feign)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": 999999,\n  \"doctorId\": {{doctorId}},\n  \"availabilityId\": {{slotId}},\n  \"motif\": \"Test 404 Feign\"\n}"
+            },
+            "url": { "raw": "{{gateway_url}}/api/v1/appointments", "host": ["{{gateway_url}}"], "path": ["api", "v1", "appointments"] }
+          }
+        }
+      ]
+    }
+  ]
+}

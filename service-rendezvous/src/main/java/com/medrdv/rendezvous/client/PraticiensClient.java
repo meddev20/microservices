@@ -1,7 +1,7 @@
 package com.medrdv.rendezvous.client;
 
-import com.medrdv.common.dto.AvailabilityDTO;
-import com.medrdv.common.dto.DoctorDTO;
+import com.medrdv.rendezvous.dto.AvailabilityDTO;
+import com.medrdv.rendezvous.dto.DoctorDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

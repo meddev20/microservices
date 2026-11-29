@@ -19,7 +19,6 @@
     <description>Med-RDV Multi-Praticiens Microservices Platform</description>
 
     <modules>
-        <module>common-library</module>
         <module>eureka-server</module>
         <module>config-server</module>
         <module>api-gateway</module>
@@ -46,13 +45,6 @@
                 <version>${spring-cloud.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-
-            <!-- Internal Common Library -->
-            <dependency>
-                <groupId>com.medrdv</groupId>
-                <artifactId>common-library</artifactId>
-                <version>${medrdv.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

@@ -1,6 +1,6 @@
 package com.medrdv.rendezvous.entity;
 
-import com.medrdv.common.enums.AppointmentStatus;
+import com.medrdv.rendezvous.enums.AppointmentStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -40,6 +40,9 @@ public class Appointment {
     @Column(nullable = false)
     @Builder.Default
     private AppointmentStatus statut = AppointmentStatus.DEMANDE;
+
+    @Column(unique = true)
+    private String idempotencyKey;
 
     private String notesConsultation;
 

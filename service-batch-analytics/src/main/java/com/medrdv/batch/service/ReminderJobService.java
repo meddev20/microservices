@@ -1,9 +1,9 @@
 package com.medrdv.batch.service;
 
 import com.medrdv.batch.client.RendezVousBatchClient;
-import com.medrdv.common.dto.EnrichedAppointmentDTO;
-import com.medrdv.common.enums.AppointmentStatus;
-import com.medrdv.common.events.ReminderNotificationEvent;
+import com.medrdv.batch.dto.EnrichedAppointmentDTO;
+import com.medrdv.batch.enums.AppointmentStatus;
+import com.medrdv.batch.events.ReminderNotificationEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;

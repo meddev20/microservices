@@ -1,8 +1,8 @@
 package com.medrdv.notification.kafka;
 
-import com.medrdv.common.events.AppointmentBookedEvent;
-import com.medrdv.common.events.AppointmentCancelledEvent;
-import com.medrdv.common.events.ReminderNotificationEvent;
+import com.medrdv.notification.events.AppointmentBookedEvent;
+import com.medrdv.notification.events.AppointmentCancelledEvent;
+import com.medrdv.notification.events.ReminderNotificationEvent;
 import com.medrdv.notification.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

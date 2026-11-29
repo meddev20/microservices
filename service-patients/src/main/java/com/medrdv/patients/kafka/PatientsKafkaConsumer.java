@@ -1,6 +1,6 @@
 package com.medrdv.patients.kafka;
 
-import com.medrdv.common.events.ConsultationCompletedEvent;
+import com.medrdv.patients.events.ConsultationCompletedEvent;
 import com.medrdv.patients.service.MedicalRecordService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

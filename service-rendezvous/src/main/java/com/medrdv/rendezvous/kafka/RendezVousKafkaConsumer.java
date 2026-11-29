@@ -1,7 +1,7 @@
 package com.medrdv.rendezvous.kafka;
 
-import com.medrdv.common.events.SlotRejectedEvent;
-import com.medrdv.common.events.SlotReservedEvent;
+import com.medrdv.rendezvous.events.SlotRejectedEvent;
+import com.medrdv.rendezvous.events.SlotReservedEvent;
 import com.medrdv.rendezvous.service.AppointmentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -1,12 +1,13 @@
 package com.medrdv.rendezvous.service;
 
-import com.medrdv.common.dto.*;
-import com.medrdv.common.enums.AppointmentStatus;
-import com.medrdv.common.enums.SlotStatus;
-import com.medrdv.common.events.AppointmentBookedEvent;
-import com.medrdv.common.events.AppointmentCancelledEvent;
-import com.medrdv.common.events.AppointmentRequestedEvent;
-import com.medrdv.common.events.ConsultationCompletedEvent;
+import com.medrdv.rendezvous.dto.*;
+import com.medrdv.rendezvous.enums.AppointmentStatus;
+import com.medrdv.rendezvous.enums.SlotStatus;
+import com.medrdv.rendezvous.events.AppointmentBookedEvent;
+import com.medrdv.rendezvous.events.AppointmentCancelledEvent;
+import com.medrdv.rendezvous.events.AppointmentRequestedEvent;
+import com.medrdv.rendezvous.events.ConsultationCompletedEvent;
+import com.medrdv.rendezvous.client.NotificationRabbitPublisher;
 import com.medrdv.rendezvous.client.ResilientRequests;
 import com.medrdv.rendezvous.entity.Appointment;
 import com.medrdv.rendezvous.kafka.RendezVousKafkaProducer;
@@ -15,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,6 +32,7 @@ public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final ResilientRequests resilientRequests;
     private final RendezVousKafkaProducer producer;
+    private final NotificationRabbitPublisher rabbitPublisher;
 
     public List<Appointment> getAllAppointments() {
         return appointmentRepository.findAll();
@@ -39,10 +43,19 @@ public class AppointmentService {
     }
 
     /**
-     * Initialisation de la demande de RDV (Validation stricte avec Retry + CircuitBreaker)
+     * Initialisation de la demande de RDV (Idempotence V4 + Validation stricte V6 + Notification post-commit V5)
      */
     @Transactional
     public Appointment requestAppointment(Appointment request) {
+        if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
+            Optional<Appointment> existing = appointmentRepository.findByIdempotencyKey(request.getIdempotencyKey());
+            if (existing.isPresent()) {
+                log.info("Requête idempotente détectée (clé: {}), retour du RDV existant #{}",
+                        request.getIdempotencyKey(), existing.get().getId());
+                return existing.get();
+            }
+        }
+
         log.info("Validation externe stricte du patient {}...", request.getPatientId());
         PatientDTO patient = resilientRequests.getPatientByIdStrict(request.getPatientId());
         if (patient == null) {
@@ -74,6 +87,35 @@ public class AppointmentService {
             log.warn("Réservation directe: {}", ex.getMessage());
         }
         Appointment savedAppointment = appointmentRepository.save(request);
+
+        // Déclenchement de la notification asynchrone RabbitMQ après le commit SQL (Jalon V5)
+        final String patientEmail = patient.getEmail() != null ? patient.getEmail() : "patient@medrdv.fr";
+        final String doctorName = doctor.getNom() != null ? doctor.getNom() : "Praticien #" + doctor.getId();
+        final Long savedId = savedAppointment.getId();
+        final String motif = savedAppointment.getMotif();
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    rabbitPublisher.publishEmailNotification(
+                            patientEmail,
+                            "Confirmation de votre Rendez-vous #" + savedId,
+                            "Bonjour " + patient.getNom() + ",\n\nVotre rendez-vous #" + savedId
+                                    + " avec " + doctorName + " pour '" + motif + "' est confirmé.",
+                            "CONFIRMATION_RDV"
+                    );
+                }
+            });
+        } else {
+            rabbitPublisher.publishEmailNotification(
+                    patientEmail,
+                    "Confirmation de votre Rendez-vous #" + savedId,
+                    "Bonjour " + patient.getNom() + ",\n\nVotre rendez-vous #" + savedId
+                            + " avec " + doctorName + " pour '" + motif + "' est confirmé.",
+                    "CONFIRMATION_RDV"
+            );
+        }
 
         // Déclenchement de la Saga distribuée via Kafka
         AppointmentRequestedEvent event = AppointmentRequestedEvent.builder()

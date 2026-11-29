@@ -1,9 +1,9 @@
 package com.medrdv.praticiens.kafka;
 
-import com.medrdv.common.events.AppointmentCancelledEvent;
-import com.medrdv.common.events.AppointmentRequestedEvent;
-import com.medrdv.common.events.SlotRejectedEvent;
-import com.medrdv.common.events.SlotReservedEvent;
+import com.medrdv.praticiens.events.AppointmentCancelledEvent;
+import com.medrdv.praticiens.events.AppointmentRequestedEvent;
+import com.medrdv.praticiens.events.SlotRejectedEvent;
+import com.medrdv.praticiens.events.SlotReservedEvent;
 import com.medrdv.praticiens.entity.Availability;
 import com.medrdv.praticiens.service.AvailabilityService;
 import lombok.RequiredArgsConstructor;

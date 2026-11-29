@@ -1,9 +1,9 @@
 package com.medrdv.rendezvous.kafka;
 
-import com.medrdv.common.events.AppointmentBookedEvent;
-import com.medrdv.common.events.AppointmentCancelledEvent;
-import com.medrdv.common.events.AppointmentRequestedEvent;
-import com.medrdv.common.events.ConsultationCompletedEvent;
+import com.medrdv.rendezvous.events.AppointmentBookedEvent;
+import com.medrdv.rendezvous.events.AppointmentCancelledEvent;
+import com.medrdv.rendezvous.events.AppointmentRequestedEvent;
+import com.medrdv.rendezvous.events.ConsultationCompletedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;

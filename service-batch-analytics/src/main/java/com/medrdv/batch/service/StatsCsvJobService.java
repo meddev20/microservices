@@ -2,8 +2,8 @@ package com.medrdv.batch.service;
 
 import com.medrdv.batch.client.PraticiensBatchClient;
 import com.medrdv.batch.client.RendezVousBatchClient;
-import com.medrdv.common.dto.DoctorDTO;
-import com.medrdv.common.enums.AppointmentStatus;
+import com.medrdv.batch.dto.DoctorDTO;
+import com.medrdv.batch.enums.AppointmentStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

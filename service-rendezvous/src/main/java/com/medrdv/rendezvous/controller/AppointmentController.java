@@ -1,6 +1,6 @@
 package com.medrdv.rendezvous.controller;
 
-import com.medrdv.common.dto.EnrichedAppointmentDTO;
+import com.medrdv.rendezvous.dto.EnrichedAppointmentDTO;
 import com.medrdv.rendezvous.entity.Appointment;
 import com.medrdv.rendezvous.service.AppointmentService;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
@@ -57,18 +57,17 @@ public class AppointmentController {
     }
 
     /**
-     * Demande d'un nouveau rendez-vous (démarre la Saga distribuée)
+     * Demande d'un nouveau rendez-vous (démarre la Saga distribuée + Idempotence V4)
      */
     @PostMapping
-    public ResponseEntity<?> requestAppointment(@Valid @RequestBody Appointment request) {
-        try {
-            Appointment created = appointmentService.requestAppointment(request);
-            return ResponseEntity.status(HttpStatus.ACCEPTED).body(created);
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
-        } catch (IllegalStateException ex) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
+    public ResponseEntity<?> requestAppointment(
+            @RequestHeader(value = "idempotencyKey", required = false) String idempotencyKey,
+            @Valid @RequestBody Appointment request) {
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            request.setIdempotencyKey(idempotencyKey);
         }
+        Appointment created = appointmentService.requestAppointment(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     /**

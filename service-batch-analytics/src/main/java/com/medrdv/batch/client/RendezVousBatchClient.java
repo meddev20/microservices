@@ -1,6 +1,6 @@
 package com.medrdv.batch.client;
 
-import com.medrdv.common.dto.EnrichedAppointmentDTO;
+import com.medrdv.batch.dto.EnrichedAppointmentDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

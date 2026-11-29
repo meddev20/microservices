@@ -1,6 +1,6 @@
 package com.medrdv.praticiens.service;
 
-import com.medrdv.common.enums.SlotStatus;
+import com.medrdv.praticiens.enums.SlotStatus;
 import com.medrdv.praticiens.entity.Availability;
 import com.medrdv.praticiens.repository.AvailabilityRepository;
 import lombok.RequiredArgsConstructor;
