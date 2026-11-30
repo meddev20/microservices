@@ -4,6 +4,18 @@
     "description": "Collection Postman complete pour tester tous les jalons de la fiche d'evaluation (V1 CRUD, V2/V3 Infra, V4 OpenFeign & Idempotence, V5 RabbitMQ & SMTP, V6 Resilience & GlobalExceptionHandler).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    { "key": "gateway_url", "value": "http://localhost:8080", "type": "string" },
+    { "key": "eureka_url", "value": "http://localhost:8761", "type": "string" },
+    { "key": "config_url", "value": "http://localhost:8888", "type": "string" },
+    { "key": "mailhog_url", "value": "http://localhost:8025", "type": "string" },
+    { "key": "doctorId", "value": "1", "type": "string" },
+    { "key": "slotId", "value": "1", "type": "string" },
+    { "key": "patientId", "value": "1", "type": "string" },
+    { "key": "numeroSecu", "value": "1900575123456", "type": "string" },
+    { "key": "appointmentId", "value": "1", "type": "string" },
+    { "key": "idemKey", "value": "idem-postman-001", "type": "string" }
+  ],
   "item": [
     {
       "name": "V1 - CRUD & Validations Metier",
@@ -17,7 +29,7 @@
                 "exec": [
                   "pm.test('Status code is 200 or 201', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
                   "var json = pm.response.json();",
-                  "pm.environment.set('doctorId', json.id);",
+                  "pm.collectionVariables.set('doctorId', json.id);",
                   "pm.test('Doctor ID returned', function () { pm.expect(json.id).to.be.a('number'); });"
                 ],
                 "type": "text/javascript"
@@ -42,7 +54,7 @@
               "script": {
                 "exec": [
                   "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Matches doctorId', function () { pm.expect(pm.response.json().id).to.eql(pm.environment.get('doctorId')); });"
+                  "pm.test('Matches doctorId', function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('doctorId')); });"
                 ],
                 "type": "text/javascript"
               }
@@ -86,7 +98,7 @@
                 "exec": [
                   "pm.test('Status code is 200 or 201', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
                   "var json = pm.response.json();",
-                  "pm.environment.set('slotId', json.id);",
+                  "pm.collectionVariables.set('slotId', json.id);",
                   "pm.test('Statut is DISPONIBLE', function () { pm.expect(json.statut).to.eql('DISPONIBLE'); });"
                 ],
                 "type": "text/javascript"
@@ -134,7 +146,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "pm.environment.set('numeroSecu', '195' + Math.floor(1000000000 + Math.random() * 9000000000));"
+                  "pm.collectionVariables.set('numeroSecu', '195' + Math.floor(1000000000 + Math.random() * 9000000000));"
                 ],
                 "type": "text/javascript"
               }
@@ -145,7 +157,7 @@
                 "exec": [
                   "pm.test('Status code is 200 or 201', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
                   "var json = pm.response.json();",
-                  "pm.environment.set('patientId', json.id);"
+                  "pm.collectionVariables.set('patientId', json.id);"
                 ],
                 "type": "text/javascript"
               }
@@ -169,7 +181,7 @@
               "script": {
                 "exec": [
                   "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Matches numeroSecu', function () { pm.expect(pm.response.json().numeroSecu).to.eql(pm.environment.get('numeroSecu')); });"
+                  "pm.test('Matches numeroSecu', function () { pm.expect(pm.response.json().numeroSecu).to.eql(pm.collectionVariables.get('numeroSecu')); });"
                 ],
                 "type": "text/javascript"
               }
@@ -301,7 +313,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "pm.environment.set('idemKey', 'idem-' + Date.now());"
+                  "pm.collectionVariables.set('idemKey', 'idem-' + Date.now());"
                 ],
                 "type": "text/javascript"
               }
@@ -312,7 +324,7 @@
                 "exec": [
                   "pm.test('Status code is 201 Created', function () { pm.response.to.have.status(201); });",
                   "var json = pm.response.json();",
-                  "pm.environment.set('appointmentId', json.id);",
+                  "pm.collectionVariables.set('appointmentId', json.id);",
                   "pm.test('Statut is CONFIRME', function () { pm.expect(json.statut).to.eql('CONFIRME'); });"
                 ],
                 "type": "text/javascript"
@@ -340,7 +352,7 @@
               "script": {
                 "exec": [
                   "pm.test('Status code is 201 or 200', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test('Returns SAME appointmentId (No duplicate)', function () { pm.expect(pm.response.json().id).to.eql(pm.environment.get('appointmentId')); });"
+                  "pm.test('Returns SAME appointmentId (No duplicate)', function () { pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('appointmentId')); });"
                 ],
                 "type": "text/javascript"
               }
