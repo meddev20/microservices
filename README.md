@@ -129,203 +129,211 @@ flowchart TD
 
 ---
 
-### 2. Diagrammes de Classes Détaillés par Microservice (Indépendance Totale)
+### 2. Diagramme de Classes Unifié par Microservice (Indépendance Totale)
 
 > [!NOTE]
-> **Architecture Microservices Indépendants :** Chaque service possède ses propres **Entités**, **DTOs**, **Enums** et **Événements** localement (aucune dépendance partagée `common-library`), garantissant un déploiement et une compilation 100% autonomes.
+> **Architecture Microservices Indépendants :** Ce diagramme global regroupe tous les microservices dans des espaces de noms (`namespace`) distincts. Chaque service possède ses propres **Entités**, **DTOs**, **Enums** et **Événements** localement (aucune dépendance partagée `common-library`).
 
-#### 🩺 A. `service-praticiens` (Port `8081` — BDD `praticiens_db`)
 ```mermaid
 classDiagram
-    class Doctor {
-        +Long id
-        +String nom
-        +String specialite
-        +String email
-        +String telephone
-        +String adresseCabinet
+    direction TB
+
+    namespace service_praticiens_8081 {
+        class Doctor {
+            +Long id
+            +String nom
+            +String specialite
+            +String email
+            +String telephone
+            +String adresseCabinet
+        }
+        class Availability {
+            +Long id
+            +Long doctorId
+            +LocalDateTime dateHeure
+            +Integer dureeMinutes
+            +SlotStatus statut
+            +Long version
+        }
+        class SlotStatus {
+            <<enumeration>>
+            DISPONIBLE
+            RESERVE
+            BLOQUE
+        }
+        class DoctorController {
+            +getAllDoctors()
+            +getDoctorById(id)
+            +createDoctor(Doctor)
+            +updateDoctor(id, Doctor)
+        }
+        class AvailabilityController {
+            +getAvailabilities(doctorId)
+            +createAvailability(Availability)
+            +reserveSlot(id, doctorId)
+            +releaseSlot(id)
+        }
     }
-    class Availability {
-        +Long id
-        +Long doctorId
-        +LocalDateTime dateHeure
-        +Integer dureeMinutes
-        +SlotStatus statut
-        +Long version
+
+    namespace service_patients_8082 {
+        class Patient {
+            +Long id
+            +String nom
+            +String prenom
+            +LocalDate dateNaissance
+            +String numeroSecu
+            +String telephone
+            +String email
+        }
+        class MedicalRecord {
+            +Long id
+            +Long patientId
+            +String allergies
+            +String antecedents
+            +LocalDateTime derniereConsultation
+            +String dernierMotif
+        }
+        class PatientController {
+            +getAllPatients()
+            +getPatientById(id)
+            +getPatientBySecu(numeroSecu)
+            +createPatient(Patient)
+        }
+        class MedicalRecordController {
+            +getAllRecords()
+            +getRecordByPatientId(patientId)
+            +saveOrUpdateRecord(MedicalRecord)
+        }
     }
-    class SlotStatus {
-        <<enumeration>>
-        DISPONIBLE
-        RESERVE
-        BLOQUE
+
+    namespace service_rendezvous_8083 {
+        class Appointment {
+            +Long id
+            +Long patientId
+            +Long doctorId
+            +Long availabilityId
+            +String motif
+            +AppointmentStatus statut
+            +String idempotencyKey
+            +String notesConsultation
+            +LocalDateTime dateCreation
+        }
+        class AppointmentStatus {
+            <<enumeration>>
+            DEMANDE
+            CONFIRME
+            REALISE
+            ANNULE
+            REJETE
+        }
+        class EnrichedAppointmentDTO {
+            +Long id
+            +String motif
+            +AppointmentStatus statut
+            +PatientDTO patient
+            +MedicalRecordDTO dossierMedical
+            +DoctorDTO praticien
+            +AvailabilityDTO creneau
+        }
+        class PatientDTO {
+            +Long id
+            +String nom
+            +String email
+            +String numeroSecu
+        }
+        class MedicalRecordDTO {
+            +Long id
+            +Long patientId
+            +String allergies
+            +String antecedents
+        }
+        class DoctorDTO {
+            +Long id
+            +String nom
+            +String specialite
+            +String email
+        }
+        class AvailabilityDTO {
+            +Long id
+            +Long doctorId
+            +LocalDateTime dateHeure
+            +SlotStatus statut
+        }
+        class ResilientRequests {
+            +getPatientByIdStrict(id)
+            +getPatientByIdFb(id)
+            +getDoctorByIdStrict(id)
+            +getDoctorByIdFb(id)
+        }
+        class NotificationRabbitPublisher {
+            +publishEmailNotification(email, subject, body, type)
+        }
+        class GlobalExceptionHandler {
+            +handleServiceExterneIndisponible()
+            +handleCircuitBreakerOpen()
+            +handleRateLimiter()
+            +handleFeignNotFound()
+        }
     }
-    class DoctorController {
-        +getAllDoctors()
-        +getDoctorById(id)
-        +createDoctor(Doctor)
-        +updateDoctor(id, Doctor)
-        +deleteDoctor(id)
+
+    namespace service_notification_8084 {
+        class NotificationRecord {
+            +String id
+            +String recipient
+            +String subject
+            +String content
+            +String type
+            +LocalDateTime timestamp
+            +boolean sentSuccessfully
+        }
+        class NotificationRabbitConsumer {
+            +handleRabbitNotification(Map)
+        }
+        class EmailService {
+            -JavaMailSender mailSender
+            +sendEmail(to, subject, body, type)
+            +getNotificationHistory()
+        }
     }
-    class AvailabilityController {
-        +getAvailabilities(doctorId)
-        +createAvailability(Availability)
-        +reserveSlot(id, doctorId)
-        +releaseSlot(id)
+
+    namespace service_batch_analytics_8085 {
+        class ReminderJobService {
+            +triggerDailyReminders()
+        }
+        class StatsCsvJobService {
+            +generateMonthlyStatsCsv()
+        }
     }
+
+    %% Relations internes par service
     Doctor "1" *-- "0..*" Availability : possède
     Availability --> SlotStatus : statut
     DoctorController --> Doctor
     AvailabilityController --> Availability
-```
 
-#### 👤 B. `service-patients` (Port `8082` — BDD `patients_db`)
-```mermaid
-classDiagram
-    class Patient {
-        +Long id
-        +String nom
-        +String prenom
-        +LocalDate dateNaissance
-        +String numeroSecu
-        +String telephone
-        +String email
-    }
-    class MedicalRecord {
-        +Long id
-        +Long patientId
-        +String allergies
-        +String antecedents
-        +LocalDateTime derniereConsultation
-        +String dernierMotif
-    }
-    class PatientController {
-        +getAllPatients()
-        +getPatientById(id)
-        +getPatientBySecu(numeroSecu)
-        +createPatient(Patient)
-        +updatePatient(id, Patient)
-    }
-    class MedicalRecordController {
-        +getAllRecords()
-        +getRecordByPatientId(patientId)
-        +saveOrUpdateRecord(MedicalRecord)
-    }
     Patient "1" -- "0..1" MedicalRecord : détient
     PatientController --> Patient
     MedicalRecordController --> MedicalRecord
-```
 
-#### 📅 C. `service-rendezvous` ⭐ (Port `8083` — BDD `rendezvous_db`)
-```mermaid
-classDiagram
-    class Appointment {
-        +Long id
-        +Long patientId
-        +Long doctorId
-        +Long availabilityId
-        +String motif
-        +AppointmentStatus statut
-        +String idempotencyKey
-        +String notesConsultation
-        +LocalDateTime dateCreation
-    }
-    class AppointmentStatus {
-        <<enumeration>>
-        DEMANDE
-        CONFIRME
-        REALISE
-        ANNULE
-        REJETE
-    }
-    class EnrichedAppointmentDTO {
-        +Long id
-        +String motif
-        +AppointmentStatus statut
-        +PatientDTO patient
-        +MedicalRecordDTO dossierMedical
-        +DoctorDTO praticien
-        +AvailabilityDTO creneau
-    }
-    class PatientDTO {
-        +Long id
-        +String nom
-        +String email
-        +String numeroSecu
-    }
-    class DoctorDTO {
-        +Long id
-        +String nom
-        +String specialite
-        +String email
-    }
-    class AvailabilityDTO {
-        +Long id
-        +Long doctorId
-        +LocalDateTime dateHeure
-        +SlotStatus statut
-    }
-    class ResilientRequests {
-        +getPatientByIdStrict(id)
-        +getPatientByIdFb(id)
-        +getDoctorByIdStrict(id)
-        +getDoctorByIdFb(id)
-    }
-    class GlobalExceptionHandler {
-        +handleServiceExterneIndisponible()
-        +handleCircuitBreakerOpen()
-        +handleRateLimiter()
-        +handleFeignNotFound()
-    }
-    Appointment --> AppointmentStatus
+    Appointment --> AppointmentStatus : cycle de vie
     EnrichedAppointmentDTO *-- PatientDTO
+    EnrichedAppointmentDTO *-- MedicalRecordDTO
     EnrichedAppointmentDTO *-- DoctorDTO
     EnrichedAppointmentDTO *-- AvailabilityDTO
     ResilientRequests ..> PatientDTO
     ResilientRequests ..> DoctorDTO
     ResilientRequests ..> AvailabilityDTO
-```
 
-#### 📧 D. `service-notification` (Port `8084` — RabbitMQ + SMTP)
-```mermaid
-classDiagram
-    class NotificationRecord {
-        +String id
-        +String recipient
-        +String subject
-        +String content
-        +String type
-        +LocalDateTime timestamp
-        +boolean sentSuccessfully
-    }
-    class NotificationRabbitConsumer {
-        +handleRabbitNotification(Map)
-    }
-    class EmailService {
-        -JavaMailSender mailSender
-        +sendEmail(to, subject, body, type)
-        +getNotificationHistory()
-    }
     NotificationRabbitConsumer --> EmailService : délègue
     EmailService --> NotificationRecord : archive
-```
 
-#### 📊 E. `service-batch-analytics` (Port `8085` — Jobs Planifiés)
-```mermaid
-classDiagram
-    class ReminderJobService {
-        +triggerDailyReminders()
-    }
-    class StatsCsvJobService {
-        +generateMonthlyStatsCsv()
-    }
-    class EnrichedAppointmentDTO {
-        +Long id
-        +AppointmentStatus statut
-        +DoctorDTO praticien
-        +AvailabilityDTO creneau
-    }
-    ReminderJobService ..> EnrichedAppointmentDTO
-    StatsCsvJobService ..> EnrichedAppointmentDTO
+    %% Communications inter-microservices (découplées par DTO / Broker)
+    ResilientRequests ..> PatientController : OpenFeign REST
+    ResilientRequests ..> DoctorController : OpenFeign REST
+    ResilientRequests ..> AvailabilityController : OpenFeign REST
+    NotificationRabbitPublisher ..> NotificationRabbitConsumer : RabbitMQ AMQP (afterCommit)
+    ReminderJobService ..> EnrichedAppointmentDTO : OpenFeign Batch
+    StatsCsvJobService ..> EnrichedAppointmentDTO : OpenFeign Batch
 ```
 
 ---
